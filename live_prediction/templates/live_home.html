@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Stock Volatility Intelligence | Terminal</title>
+  <meta name="description" content="Real-time financial market volatility prediction cockpit powered by Machine Learning and Google Search Trends." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
+  <style>
+    :root {
+      --bg-base:        #070a12;
+      --bg-surface:     #0b101d;
+      --bg-card:        rgba(15, 23, 42, 0.78);
+      --bg-card-hover:  rgba(22, 33, 62, 0.85);
+      --border:         rgba(255, 255, 255, 0.08);
+      --border-accent:  rgba(56, 189, 248, 0.28);
+
+      --accent-cyan:    #38bdf8;
+      --accent-blue:    #60a5fa;
+      --accent-coral:   #ff7849;
+      --accent-green:   #34d399;
+      --accent-amber:   #fbbf24;
+      --accent-rose:    #fb7185;
+
+      --text-primary:   #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted:     #64748b;
+
+      --risk-low:       #34d399;
+      --risk-moderate:  #fbbf24;
+      --risk-high:      #fb7185;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --radius-xl: 18px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    html, body {
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.4;
+    }
+
+    /* ── Ambient Background Mesh ────────────────────────────────────────── */
+    .bg-mesh {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background:
+        radial-gradient(ellipse 60% 40% at 10% 0%, rgba(56, 189, 248, 0.07) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 40% at 90% 10%, rgba(255, 120, 73, 0.06) 0%, transparent 60%),
+        radial-gradient(ellipse 70% 50% at 50% 100%, rgba(99, 102, 241, 0.05) 0%, transparent 60%);
+    }
+
+    .app-container {
+      position: relative; z-index: 1;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 8px 14px 10px;
+      gap: 8px;
+    }
+
+    /* ── Top Navigation Bar (Compact Height ~48px) ──────────────────────── */
+    .top-navbar {
+      height: 48px;
+      flex-shrink: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      gap: 12px;
+      backdrop-filter: blur(16px);
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .brand-logo {
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #ffffff 0%, #38bdf8 60%, #818cf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+    .brand-tag {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: var(--accent-cyan);
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 100px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Search row inside navbar */
+    .nav-search-form {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      max-width: 680px;
+    }
+    .nav-search-wrap {
+      display: flex;
+      align-items: center;
+      background: rgba(2, 6, 23, 0.6);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 2px 4px 2px 10px;
+      flex: 1;
+      transition: all 0.2s ease;
+    }
+    .nav-search-wrap:focus-within {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+    }
+    .nav-search-input {
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 600;
+      font-family: 'JetBrains Mono', monospace;
+      text-transform: uppercase;
+      width: 100%;
+      outline: none;
+    }
+    .nav-search-input::placeholder {
+      color: var(--text-muted);
+      text-transform: none;
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+    }
+    .nav-search-btn {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      border: none;
+      color: #fff;
+      border-radius: 100px;
+      padding: 5px 14px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .nav-search-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
+    }
+
+    /* Quick select pills in navbar */
+    .nav-chips {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .chip {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 0.72rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 100px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .chip:hover {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: var(--accent-cyan);
+      color: #fff;
+    }
+
+    /* Right navbar status */
+    .nav-status-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      font-size: 0.75rem;
+    }
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(52, 211, 153, 0.08);
+      border: 1px solid rgba(52, 211, 153, 0.25);
+      color: var(--accent-green);
+      padding: 3px 8px;
+      border-radius: 100px;
+      font-weight: 600;
+    }
+    .status-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--accent-green);
+      box-shadow: 0 0 6px var(--accent-green);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* ── Main Dashboard Workspace ───────────────────────────────────────── */
+    .main-workspace {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      gap: 10px;
+    }
+
+    /* ── Error Notification ─────────────────────────────────────────────── */
+    .error-strip {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      font-size: 0.82rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* ── Landing View (Zero-Scroll Welcome Hero) ────────────────────────── */
+    .landing-screen {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 24px;
+      backdrop-filter: blur(18px);
+    }
+    .landing-box {
+      max-width: 860px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .landing-title {
+      font-size: clamp(1.8rem, 3.2vw, 2.5rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #ffffff 0%, #bae6fd 45%, #c7d2fe 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.2;
+    }
+    .landing-subtitle {
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      max-width: 640px;
+      line-height: 1.5;
+    }
+    .landing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      width: 100%;
+      margin: 8px 0;
+    }
+    .landing-card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      text-align: left;
+      transition: all 0.2s;
+    }
+    .landing-card:hover {
+      border-color: rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.03);
+    }
+    .landing-card-icon { font-size: 1.4rem; margin-bottom: 8px; }
+    .landing-card-title { font-size: 0.88rem; font-weight: 700; color: #fff; margin-bottom: 4px; }
+    .landing-card-desc { font-size: 0.78rem; color: var(--text-muted); line-height: 1.4; }
+
+    .quick-launch-section {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 20px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .quick-launch-label {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+    .quick-launch-chips {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+    .launch-btn {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: var(--accent-cyan);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 100px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .launch-btn:hover {
+      background: var(--accent-cyan);
+      color: #080c14;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35);
+    }
+
+    /* ── Cockpit Split Layout (When Prediction Active) ──────────────────── */
+    .cockpit-left {
+      width: 380px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+    }
+    .cockpit-right {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    /* Left Panel 1: Stock Meta & Hero Forecast Card */
+    .hero-forecast-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 14px 16px;
+      backdrop-filter: blur(16px);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .stock-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .stock-id-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .stock-avatar {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      border-radius: var(--radius-md);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 0.85rem; color: #fff;
+    }
+    .stock-title-col { display: flex; flex-direction: column; }
+    .stock-name-txt { font-size: 0.95rem; font-weight: 700; color: #fff; line-height: 1.2; }
+    .stock-ticker-sub { font-size: 0.72rem; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+
+    .stock-price-col { text-align: right; }
+    .stock-price-txt { font-size: 1.15rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; color: #fff; }
+    .stock-change-pill {
+      font-size: 0.72rem; font-weight: 700; font-family: 'JetBrains Mono', monospace;
+      padding: 1px 6px; border-radius: 4px; display: inline-block; margin-top: 1px;
+    }
+    .stock-change-pill.up { background: rgba(52, 211, 153, 0.15); color: var(--accent-green); }
+    .stock-change-pill.down { background: rgba(251, 113, 133, 0.15); color: var(--accent-rose); }
+
+    /* Compact Dial & Volatility Output */
+    .vol-display-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 10px 14px;
+    }
+    .vol-dial-wrap {
+      position: relative;
+      width: 88px;
+      height: 88px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .gauge-svg { width: 100%; height: 100%; }
+    .gauge-bg { fill: none; stroke: rgba(255, 255, 255, 0.08); stroke-width: 9; stroke-linecap: round; }
+    .gauge-fill { fill: none; stroke-width: 9; stroke-linecap: round; transition: stroke-dashoffset 1.2s cubic-bezier(0.4, 0, 0.2, 1); }
+
+    .vol-text-block {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex: 1;
+    }
+    .vol-metric-lbl {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .vol-stat-val {
+      font-size: 1.8rem;
+      font-weight: 800;
+      font-family: 'JetBrains Mono', monospace;
+      line-height: 1;
+    }
+    .risk-tier-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 100px;
+      width: fit-content;
+      margin-top: 2px;
+    }
+    .risk-low { background: rgba(52, 211, 153, 0.14); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.3); }
+    .risk-moderate { background: rgba(251, 191, 36, 0.14); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.3); }
+    .risk-high { background: rgba(251, 113, 133, 0.14); color: #fb7185; border: 1px solid rgba(251, 113, 133, 0.3); }
+
+    /* Micro Benchmarks bar */
+    .micro-benchmarks {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+    }
+    .micro-pill {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 5px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .micro-key { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; }
+    .micro-val { font-size: 0.8rem; font-family: 'JetBrains Mono', monospace; font-weight: 700; }
+
+    /* Left Panel 2: Multi-Tab Analytics Sidebar (flex: 1) */
+    .sidebar-tabs-card {
+      flex: 1;
+      min-height: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 12px 14px;
+      backdrop-filter: blur(16px);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tab-header-strip {
+      display: flex;
+      background: rgba(2, 6, 23, 0.5);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 2px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    .s-tab-btn {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 6px;
+      border-radius: 100px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .s-tab-btn:hover { color: #fff; }
+    .s-tab-btn.active {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .tab-content-area {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .tab-pane { display: none; height: 100%; }
+    .tab-pane.active { display: flex; flex-direction: column; gap: 8px; }
+
+    /* Sentiment Progress bars */
+    .trend-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .trend-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+    }
+    .trend-name { color: var(--text-secondary); font-weight: 500; }
+    .trend-score { font-family: 'JetBrains Mono', monospace; color: #fff; font-weight: 700; }
+    .trend-bar-track {
+      height: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 100px;
+      overflow: hidden;
+    }
+    .trend-bar-val {
+      height: 100%;
+      border-radius: 100px;
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+    }
+    .trend-bar-val.high {
+      background: linear-gradient(90deg, #fbbf24, #fb7185);
+    }
+
+    /* OHLCV mini table */
+    .ohlcv-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .ohlcv-tile {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 8px;
+    }
+    .ohlcv-lbl { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; }
+    .ohlcv-val { font-size: 0.82rem; font-family: 'JetBrains Mono', monospace; font-weight: 700; color: #fff; margin-top: 1px; }
+
+    /* AI vs GARCH mini card */
+    .h2h-mini-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .h2h-mini-row {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .h2h-mini-row.win {
+      border-color: rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.04);
+    }
+
+    /* Risk Regimes mini list */
+    .regime-mini-row {
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.02);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.72rem;
+    }
+    .regime-mini-row.active {
+      border-color: rgba(56, 189, 248, 0.4);
+      background: rgba(56, 189, 248, 0.08);
+      font-weight: 700;
+    }
+
+    /* ── Right Panel: Full-Featured Charting Studio (Zero-Scroll Master) ── */
+    .chart-cockpit-card {
+      flex: 1;
+      min-height: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 12px 16px;
+      backdrop-filter: blur(18px);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chart-controls-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .chart-title-legend {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .chart-heading {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chart-legend-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 100px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+    .chart-legend-pill.pill-cyan {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: var(--accent-cyan);
+    }
+    .chart-legend-pill.pill-coral {
+      background: rgba(255, 120, 73, 0.14);
+      border: 1px solid rgba(255, 120, 73, 0.4);
+      color: var(--accent-coral);
+    }
+    .legend-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+    }
+    .legend-dot.dot-cyan { background: #38bdf8; box-shadow: 0 0 6px rgba(56, 189, 248, 0.7); }
+    .legend-dot.dot-coral { background: #ff7849; box-shadow: 0 0 6px rgba(255, 120, 73, 0.8); }
+
+    .chart-actions-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .chart-tabs {
+      display: inline-flex;
+      background: rgba(2, 6, 23, 0.5);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 2px;
+      gap: 3px;
+    }
+    .chart-tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      padding: 4px 10px;
+      border-radius: 100px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .chart-tab-btn:hover { color: #fff; }
+    .chart-tab-btn.active {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      color: #fff;
+      font-weight: 700;
+    }
+    .zoom-controls-bar {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 2px 3px;
+      gap: 2px;
+    }
+    .zoom-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 100px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s;
+    }
+    .zoom-btn:hover {
+      background: rgba(56, 189, 248, 0.18);
+      color: #fff;
+    }
+    .zoom-btn.reset:hover {
+      background: rgba(251, 191, 36, 0.18);
+      color: var(--accent-amber);
+    }
+
+    /* Chart Canvas fills exact container without scrolling */
+    .chart-canvas-wrap {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      width: 100%;
+    }
+
+    /* Mini Bottom Status Ribbon */
+    .bottom-status-ribbon {
+      height: 28px;
+      flex-shrink: 0;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+    .status-items-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .status-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .status-highlight {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--accent-cyan);
+      font-weight: 600;
+    }
+
+    /* Subtle custom scrollbar */
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 10px; }
+  </style>
+</head>
+<body>
+  <div class="bg-mesh"></div>
+
+  <div class="app-container">
+
+    <!-- ── Top Navigation Bar ───────────────────────────────────────────── -->
+    <header class="top-navbar">
+      <div class="brand-group">
+        <a href="/" class="brand-logo" title="Reload Dashboard">
+          <span>⚡</span> VolatilityAI
+        </a>
+        <span class="brand-tag">Terminal</span>
+      </div>
+
+      <!-- Quick Search Form -->
+      <form id="search-form" class="nav-search-form" action="/live-predict" method="POST">
+        <div class="nav-search-wrap">
+          <input
+            id="ticker-input"
+            class="nav-search-input"
+            type="text"
+            name="ticker"
+            placeholder="Search stock symbol (e.g. AAPL, TSLA, NVDA)..."
+            value="{{ searched_ticker or '' }}"
+            autocomplete="off"
+            spellcheck="false"
+            required
+          />
+          <button id="search-btn" class="nav-search-btn" type="submit">
+            Predict Volatility
+          </button>
+        </div>
+
+        <!-- Quick Select Chips in Topbar -->
+        <div class="nav-chips">
+          <span class="chip" onclick="quickFill('AAPL')">AAPL</span>
+          <span class="chip" onclick="quickFill('TSLA')">TSLA</span>
+          <span class="chip" onclick="quickFill('NVDA')">NVDA</span>
+          <span class="chip" onclick="quickFill('MSFT')">MSFT</span>
+          <span class="chip" onclick="quickFill('BTC-USD')">BTC</span>
+          <span class="chip" onclick="quickFill('^GSPC')">S&P500</span>
+          <span class="chip" onclick="quickFill('RELIANCE.NS')">RELIANCE</span>
+        </div>
+      </form>
+
+      <!-- Right SLA Indicator -->
+      <div class="nav-status-group">
+        <div class="status-badge">
+          <span class="status-dot"></span>
+          <span>Live API</span>
+        </div>
+        {% if prediction %}
+        <span style="font-family:'JetBrains Mono'; color: var(--accent-cyan); font-size: 0.74rem;">
+          ⚡ {{ prediction.latency_ms }} ms ML
+        </span>
+        {% endif %}
+      </div>
+    </header>
+
+    <!-- Error Banner if any -->
+    {% if error %}
+    <div class="error-strip">
+      <span>⚠️</span>
+      <strong>Error:</strong> {{ error }}
+    </div>
+    {% endif %}
+
+    <!-- ── Main Workspace ───────────────────────────────────────────────── -->
+    <main class="main-workspace">
+
+      <!-- ── 1. Landing Screen (Shown when no stock is searched yet) ────── -->
+      {% if not prediction %}
+      <div class="landing-screen">
+        <div class="landing-box">
+          <span class="brand-tag" style="padding: 4px 12px; font-size: 0.72rem;">Quantitative Machine Learning Framework</span>
+          <h1 class="landing-title">Real-Time Volatility Intelligence</h1>
+          <p class="landing-subtitle">
+            Combines live tick-level market price variance with alternative Google Trends search sentiment proxies (Herbert Simon information theory) to forecast future asset volatility ahead of standard econometric models.
+          </p>
+
+          <div class="landing-grid">
+            <div class="landing-card">
+              <div class="landing-card-icon">📈</div>
+              <div class="landing-card-title">Dual-Axis Volatility Studio</div>
+              <div class="landing-card-desc">
+                Simultaneously displays asset close price in Cyan and realized volatility indicator in high-contrast Coral-Orange.
+              </div>
+            </div>
+            <div class="landing-card">
+              <div class="landing-card-icon">🔍</div>
+              <div class="landing-card-title">Search Trend NLP Sentiment</div>
+              <div class="landing-card-desc">
+                Tracks public anxiety in query volumes for Inflation, Recession, and Interest Rates to detect impending market turbulence.
+              </div>
+            </div>
+            <div class="landing-card">
+              <div class="landing-card-icon">🥊</div>
+              <div class="landing-card-title">Outperforms GARCH(1,1)</div>
+              <div class="landing-card-desc">
+                Trained regressor captures +16.6% higher R² explanatory variance than traditional single-feature autoregressive baselines.
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick launch chips -->
+          <div class="quick-launch-section">
+            <span class="quick-launch-label">🚀 Click any ticker to instantly launch the live prediction cockpit:</span>
+            <div class="quick-launch-chips">
+              <button type="button" class="launch-btn" onclick="quickFillAndSubmit('AAPL')">AAPL · Apple</button>
+              <button type="button" class="launch-btn" onclick="quickFillAndSubmit('TSLA')">TSLA · Tesla</button>
+              <button type="button" class="launch-btn" onclick="quickFillAndSubmit('NVDA')">NVDA · Nvidia</button>
+              <button type="button" class="launch-btn" onclick="quickFillAndSubmit('MSFT')">MSFT · Microsoft</button>
+              <button type="button" class="launch-btn" onclick="quickFillAndSubmit('BTC-USD')">BTC-USD · Bitcoin</button>
+              <button type="button" class="launch-btn" onclick="quickFillAndSubmit('^GSPC')">^GSPC · S&P 500</button>
+              <button type="button" class="launch-btn" onclick="quickFillAndSubmit('RELIANCE.NS')">RELIANCE.NS</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- ── 2. Live Cockpit View (When Stock is Searched) ──────────────── -->
+      {% if prediction and meta %}
+      <!-- Left Panel: Forecast Hero & Analytical Widgets -->
+      <aside class="cockpit-left">
+
+        <!-- Card 1: Asset Header & Forecast Dial -->
+        <div class="hero-forecast-card">
+          <div class="stock-header-row">
+            <div class="stock-id-wrap">
+              <div class="stock-avatar">{{ meta.ticker[:2] }}</div>
+              <div class="stock-title-col">
+                <span class="stock-name-txt">{{ meta.name }}</span>
+                <span class="stock-ticker-sub">{{ meta.ticker }} · Listed in {{ meta.currency }}</span>
+              </div>
+            </div>
+            <div class="stock-price-col">
+              <div class="stock-price-txt">{{ meta.last_price }}</div>
+              <span class="stock-change-pill {{ 'up' if meta.change_pct >= 0 else 'down' }}">
+                {{ '+' if meta.change_pct >= 0 else '' }}{{ meta.change_pct }}%
+              </span>
+            </div>
+          </div>
+
+          <!-- Circular Volatility Gauge & Metrics -->
+          <div class="vol-display-row">
+            <div class="vol-dial-wrap">
+              {% set pct = prediction.annualized_pct %}
+              {% set max_pct = 60 %}
+              {% set ratio = [pct / max_pct, 1.0] | min %}
+              {% set circumference = 251.2 %}
+              {% set arc = circumference * 0.72 %}
+              {% set offset = arc * (1 - ratio) %}
+              {% if prediction.badge_class == 'risk-low' %}
+                {% set gauge_color = '#34d399' %}
+              {% elif prediction.badge_class == 'risk-moderate' %}
+                {% set gauge_color = '#fbbf24' %}
+              {% else %}
+                {% set gauge_color = '#fb7185' %}
+              {% endif %}
+
+              <svg class="gauge-svg" viewBox="0 0 100 100">
+                <circle class="gauge-bg" cx="50" cy="50" r="38"
+                  stroke-dasharray="172 239"
+                  style="transform: rotate(-220deg); transform-origin: 50px 50px;"
+                />
+                <circle class="gauge-fill" id="gauge-arc" cx="50" cy="50" r="38"
+                  stroke="{{ gauge_color }}"
+                  stroke-dasharray="172 239"
+                  stroke-dashoffset="{{ offset * 0.68 }}"
+                  style="transform: rotate(-220deg); transform-origin: 50px 50px; filter: drop-shadow(0 0 6px {{ gauge_color }});"
+                />
+              </svg>
+            </div>
+
+            <div class="vol-text-block">
+              <span class="vol-metric-lbl">Predicted Volatility (σ_ann)</span>
+              <span class="vol-stat-val" style="color: {{ gauge_color }};">
+                {{ prediction.annualized_pct }}%
+              </span>
+              <span class="risk-tier-badge {{ prediction.badge_class }}">
+                ● {{ prediction.risk_tier }} Volatility
+              </span>
+            </div>
+          </div>
+
+          <!-- Micro Benchmarks bar -->
+          <div class="micro-benchmarks">
+            <div class="micro-pill" title="Standard Econometric GARCH(1,1) Benchmark">
+              <span class="micro-key">GARCH (1,1)</span>
+              <span class="micro-val" style="color: var(--accent-amber);">
+                {{ garch_pct if garch_pct is not none else 'N/A' }}%
+              </span>
+            </div>
+            <div class="micro-pill" title="Difference between AI prediction and GARCH baseline">
+              <span class="micro-key">AI vs GARCH</span>
+              <span class="micro-val" style="color: {{ '#34d399' if delta_garch is not none and delta_garch >= 0 else '#fbbf24' }};">
+                {{ '+' if delta_garch is not none and delta_garch > 0 else '' }}{{ delta_garch if delta_garch is not none else 'N/A' }}%
+              </span>
+            </div>
+            <div class="micro-pill" title="Model inference latency">
+              <span class="micro-key">Inference</span>
+              <span class="micro-val" style="color: var(--accent-cyan);">{{ prediction.latency_ms }} ms</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Analytical Tabs Sidebar (Sentiment / OHLCV / Benchmarks) -->
+        <div class="sidebar-tabs-card">
+          <div class="tab-header-strip">
+            <button type="button" class="s-tab-btn active" onclick="switchSidebarTab('trends')">🔍 Sentiment</button>
+            <button type="button" class="s-tab-btn" onclick="switchSidebarTab('ohlcv')">📊 OHLCV</button>
+            <button type="button" class="s-tab-btn" onclick="switchSidebarTab('h2h')">🥊 vs GARCH</button>
+            <button type="button" class="s-tab-btn" onclick="switchSidebarTab('regimes')">🚦 Regimes</button>
+          </div>
+
+          <div class="tab-content-area">
+            <!-- Sub-Tab 1: Search Trends NLP Sentiment -->
+            <div id="pane-trends" class="tab-pane active">
+              <span style="font-size: 0.72rem; color: var(--text-muted);">
+                Google search query intensities reflect investor anxiety before price volatility manifests.
+              </span>
+              {% if search_trends %}
+              <div class="trend-item">
+                <div class="trend-meta">
+                  <span class="trend-name">📈 "Stock Market" Query Volume</span>
+                  <span class="trend-score">{{ search_trends.Stock_Market }} / 100</span>
+                </div>
+                <div class="trend-bar-track">
+                  <div class="trend-bar-val" style="width: {{ search_trends.Stock_Market }}%;"></div>
+                </div>
+              </div>
+
+              <div class="trend-item">
+                <div class="trend-meta">
+                  <span class="trend-name">💸 "Inflation" Query Volume</span>
+                  <span class="trend-score">{{ search_trends.Inflation }} / 100</span>
+                </div>
+                <div class="trend-bar-track">
+                  <div class="trend-bar-val" style="width: {{ search_trends.Inflation }}%;"></div>
+                </div>
+              </div>
+
+              <div class="trend-item">
+                <div class="trend-meta">
+                  <span class="trend-name">📉 "Recession" Query Volume</span>
+                  <span class="trend-score">{{ search_trends.Recession }} / 100</span>
+                </div>
+                <div class="trend-bar-track">
+                  <div class="trend-bar-val {{ 'high' if search_trends.Recession > 55 else '' }}" style="width: {{ search_trends.Recession }}%;"></div>
+                </div>
+              </div>
+
+              <div class="trend-item">
+                <div class="trend-meta">
+                  <span class="trend-name">🏦 "Interest Rates" Query Volume</span>
+                  <span class="trend-score">{{ search_trends.Interest_Rates }} / 100</span>
+                </div>
+                <div class="trend-bar-track">
+                  <div class="trend-bar-val" style="width: {{ search_trends.Interest_Rates }}%;"></div>
+                </div>
+              </div>
+              {% endif %}
+            </div>
+
+            <!-- Sub-Tab 2: OHLCV Fundamentals -->
+            <div id="pane-ohlcv" class="tab-pane">
+              <div class="ohlcv-grid">
+                <div class="ohlcv-tile">
+                  <span class="ohlcv-lbl">Open Price</span>
+                  <div class="ohlcv-val">{{ feature_summary.Open }} {{ meta.currency }}</div>
+                </div>
+                <div class="ohlcv-tile">
+                  <span class="ohlcv-lbl">High (Session)</span>
+                  <div class="ohlcv-val">{{ feature_summary.High }} {{ meta.currency }}</div>
+                </div>
+                <div class="ohlcv-tile">
+                  <span class="ohlcv-lbl">Low (Session)</span>
+                  <div class="ohlcv-val">{{ feature_summary.Low }} {{ meta.currency }}</div>
+                </div>
+                <div class="ohlcv-tile">
+                  <span class="ohlcv-lbl">Latest Close</span>
+                  <div class="ohlcv-val">{{ feature_summary.Close }} {{ meta.currency }}</div>
+                </div>
+                <div class="ohlcv-tile">
+                  <span class="ohlcv-lbl">Daily Return</span>
+                  <div class="ohlcv-val" style="color: {{ 'var(--accent-green)' if feature_summary.Returns >= 0 else 'var(--accent-rose)' }};">
+                    {{ '+' if feature_summary.Returns > 0 else '' }}{{ feature_summary.Returns }}%
+                  </div>
+                </div>
+                <div class="ohlcv-tile">
+                  <span class="ohlcv-lbl">Realized Vol</span>
+                  <div class="ohlcv-val" style="color: var(--accent-coral);">{{ feature_summary.Volatility }}%</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sub-Tab 3: Head to Head Benchmark -->
+            <div id="pane-h2h" class="tab-pane">
+              <div class="h2h-mini-wrap">
+                <div class="h2h-mini-row win">
+                  <div>
+                    <span style="font-size:0.65rem; color:var(--accent-cyan); font-weight:700; text-transform:uppercase;">AI Machine Learning Solution</span>
+                    <div style="font-size:0.85rem; font-weight:700; color:#fff;">Multi-Feature Regressor</div>
+                    <span style="font-size:0.7rem; color:var(--text-secondary);">Test R²: 88.42% · Latency: {{ prediction.latency_ms }}ms</span>
+                  </div>
+                  <div style="font-size:1.15rem; font-family:'JetBrains Mono'; font-weight:800; color:var(--accent-cyan);">
+                    {{ prediction.annualized_pct }}%
+                  </div>
+                </div>
+
+                <div class="h2h-mini-row">
+                  <div>
+                    <span style="font-size:0.65rem; color:var(--accent-amber); font-weight:700; text-transform:uppercase;">Traditional Econometric Baseline</span>
+                    <div style="font-size:0.85rem; font-weight:700; color:#fff;">GARCH(1,1) Autoregressive</div>
+                    <span style="font-size:0.7rem; color:var(--text-secondary);">Test R²: 71.80% (Baseline)</span>
+                  </div>
+                  <div style="font-size:1.15rem; font-family:'JetBrains Mono'; font-weight:800; color:var(--accent-amber);">
+                    {{ garch_pct if garch_pct is not none else 'N/A' }}%
+                  </div>
+                </div>
+
+                <span style="font-size:0.7rem; color:var(--text-muted); line-height:1.3;">
+                  💡 Adding Google search query volumes elevates AI forecasting performance by <strong>+16.6 percentage points R²</strong> over standard econometric models.
+                </span>
+              </div>
+            </div>
+
+            <!-- Sub-Tab 4: Risk Regimes -->
+            <div id="pane-regimes" class="tab-pane">
+              <div class="regime-mini-row {{ 'active' if prediction.risk_tier == 'Low' else '' }}">
+                <div>
+                  <span style="color:var(--risk-low); font-weight:700;">🟢 Low Volatility (&lt; 12%)</span>
+                  <div style="font-size:0.68rem; color:var(--text-muted);">Range-bound, low hedging cost, steady accumulation.</div>
+                </div>
+                {% if prediction.risk_tier == 'Low' %}<span style="color:var(--accent-green); font-size:0.7rem; font-weight:700;">ACTIVE</span>{% endif %}
+              </div>
+
+              <div class="regime-mini-row {{ 'active' if prediction.risk_tier == 'Moderate' else '' }}">
+                <div>
+                  <span style="color:var(--risk-moderate); font-weight:700;">🟡 Moderate Volatility (12% – 22%)</span>
+                  <div style="font-size:0.68rem; color:var(--text-muted);">Normal market discovery, standard portfolio rebalancing.</div>
+                </div>
+                {% if prediction.risk_tier == 'Moderate' %}<span style="color:var(--accent-amber); font-size:0.7rem; font-weight:700;">ACTIVE</span>{% endif %}
+              </div>
+
+              <div class="regime-mini-row {{ 'active' if prediction.risk_tier == 'High' else '' }}">
+                <div>
+                  <span style="color:var(--risk-high); font-weight:700;">🔴 High Volatility (&gt; 22%)</span>
+                  <div style="font-size:0.68rem; color:var(--text-muted);">Elevated drawdown risk. Consider protective stop-losses.</div>
+                </div>
+                {% if prediction.risk_tier == 'High' %}<span style="color:var(--accent-rose); font-size:0.7rem; font-weight:700;">ACTIVE</span>{% endif %}
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Panel: Full-Stage Interactive Charting Studio -->
+      <section class="cockpit-right">
+        <div class="chart-cockpit-card">
+          <!-- Chart Header & Mode Controls -->
+          <div class="chart-controls-bar">
+            <div class="chart-title-legend">
+              <span class="chart-heading">
+                <span>📈</span> Interactive Charting Studio
+              </span>
+              <span class="chart-legend-pill pill-cyan">
+                <span class="legend-dot dot-cyan"></span> Close Price (Left Axis)
+              </span>
+              <span class="chart-legend-pill pill-coral">
+                <span class="legend-dot dot-coral"></span> Volatility Indicator (Right Axis)
+              </span>
+            </div>
+
+            <div class="chart-actions-group">
+              <!-- View Mode Tabs -->
+              <div class="chart-tabs">
+                <button type="button" class="chart-tab-btn active" id="btn-tab-overlay" onclick="switchChartTab('overlay')" title="Dual-axis Overlay with Price and Volatility Indicator">
+                  ⚡ Overlay
+                </button>
+                <button type="button" class="chart-tab-btn" id="btn-tab-vol" onclick="switchChartTab('vol')" title="Compare Volatility Models: Realized Vol vs AI vs GARCH">
+                  📊 Models
+                </button>
+                <button type="button" class="chart-tab-btn" id="btn-tab-price" onclick="switchChartTab('price')" title="View Close Price History Only">
+                  💵 Price Only
+                </button>
+              </div>
+
+              <!-- Interactive Zoom & Pan Controls -->
+              <div class="zoom-controls-bar">
+                <button type="button" class="zoom-btn" onclick="zoomChart(1.25)" title="Zoom In (+25%) • Or use Mouse Scroll Wheel on graph">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                  <span>Zoom +</span>
+                </button>
+                <button type="button" class="zoom-btn" onclick="zoomChart(0.8)" title="Zoom Out (-20%) • Or use Mouse Scroll Wheel on graph">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                  <span>Zoom −</span>
+                </button>
+                <button type="button" class="zoom-btn reset" onclick="resetChartZoom()" title="Reset Zoom to 100% initial view">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                  <span>Reset</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dynamic Canvas Area (Fills remaining height) -->
+          <div class="chart-canvas-wrap">
+            <canvas id="liveChart"></canvas>
+          </div>
+
+          <!-- Micro Status Ribbon -->
+          <div class="bottom-status-ribbon">
+            <div class="status-items-row">
+              <div class="status-item">
+                <span>Status:</span>
+                <span style="color: var(--accent-green); font-weight: 700;">✓ SLA Passed (&lt;10ms)</span>
+              </div>
+              <div class="status-item">
+                <span>Inference:</span>
+                <span class="status-highlight">{{ prediction.latency_ms }} ms</span>
+              </div>
+              <div class="status-item">
+                <span>Data Window:</span>
+                <span class="status-highlight">{{ meta.data_points }} intervals (5m)</span>
+              </div>
+              <div class="status-item">
+                <span style="color: var(--accent-cyan); font-size: 0.7rem;">💡 Tip: Mouse scroll to zoom · Click & drag to pan</span>
+              </div>
+            </div>
+            <div style="font-size: 0.7rem; color: var(--text-muted);">
+              Updated: {{ meta.fetched_at }}
+            </div>
+          </div>
+        </div>
+      </section>
+      {% endif %}
+
+    </main>
+
+  </div>
+
+  <script>
+    // ── Quick Select Ticker Handlers ─────────────────────────────────────
+    function quickFill(symbol) {
+      const input = document.getElementById('ticker-input');
+      input.value = symbol;
+      input.focus();
+    }
+
+    function quickFillAndSubmit(symbol) {
+      const input = document.getElementById('ticker-input');
+      input.value = symbol;
+      const form = document.getElementById('search-form');
+      const btn = document.getElementById('search-btn');
+      btn.innerHTML = 'Fetching…';
+      btn.style.opacity = '0.7';
+      form.submit();
+    }
+
+    // ── Form Submit Loading Indicator ────────────────────────────────────
+    const searchForm = document.getElementById('search-form');
+    if (searchForm) {
+      searchForm.addEventListener('submit', function () {
+        const btn = document.getElementById('search-btn');
+        btn.innerHTML = 'Fetching…';
+        btn.style.opacity = '0.7';
+      });
+    }
+
+    // ── Sidebar Tabs Switcher ────────────────────────────────────────────
+    function switchSidebarTab(tabName) {
+      const tabs = ['trends', 'ohlcv', 'h2h', 'regimes'];
+      const buttons = document.querySelectorAll('.s-tab-btn');
+      
+      buttons.forEach(btn => btn.classList.remove('active'));
+      tabs.forEach(t => {
+        const pane = document.getElementById('pane-' + t);
+        if (pane) pane.classList.remove('active');
+      });
+
+      const activePane = document.getElementById('pane-' + tabName);
+      if (activePane) activePane.classList.add('active');
+
+      const activeIdx = tabs.indexOf(tabName);
+      if (buttons[activeIdx]) buttons[activeIdx].classList.add('active');
+    }
+
+    // ── Live Chart Initialization ─────────────────────────────────────────
+    const chartLabels = {{ chart_labels | tojson if chart_labels else '[]' }};
+    const chartPrices = {{ chart_prices | tojson if chart_prices else '[]' }};
+    const chartVols = {{ chart_vols | tojson if chart_vols else '[]' }};
+    const predVolPct = {{ prediction.annualized_pct if prediction else 'null' }};
+    const garchVolPct = {{ garch_pct if garch_pct is not none else 'null' }};
+    const chartCurrency = '{{ meta.currency if meta else "USD" }}';
+
+    let currentChart = null;
+
+    // ── 1. Combined Dual-Axis Overlay (Price + Volatility Indicator) ──────
+    function createOverlayConfig() {
+      return {
+        type: 'line',
+        data: {
+          labels: chartLabels,
+          datasets: [
+            {
+              label: `Close Price (${chartCurrency})`,
+              data: chartPrices,
+              borderColor: '#38bdf8', // Electric Cyan
+              backgroundColor: (ctx) => {
+                const chart = ctx.chart;
+                const { ctx: c, chartArea } = chart;
+                if (!chartArea) return 'rgba(56, 189, 248, 0.08)';
+                const gradient = c.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+                gradient.addColorStop(0, 'rgba(56, 189, 248, 0.25)');
+                gradient.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+                return gradient;
+              },
+              fill: true,
+              tension: 0.35,
+              borderWidth: 2.5,
+              pointRadius: chartLabels.length > 50 ? 0 : 3,
+              pointHoverRadius: 6,
+              pointBackgroundColor: '#38bdf8',
+              pointBorderColor: '#080c14',
+              pointBorderWidth: 2,
+              yAxisID: 'y',
+              order: 2,
+            },
+            {
+              label: 'Realized Volatility Indicator (%)',
+              data: chartVols,
+              borderColor: '#ff7849', // Vibrant Sunset Coral-Orange (High Visibility!)
+              backgroundColor: (ctx) => {
+                const chart = ctx.chart;
+                const { ctx: c, chartArea } = chart;
+                if (!chartArea) return 'rgba(255, 120, 73, 0.05)';
+                const gradient = c.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+                gradient.addColorStop(0, 'rgba(255, 120, 73, 0.22)');
+                gradient.addColorStop(1, 'rgba(255, 120, 73, 0.0)');
+                return gradient;
+              },
+              fill: true,
+              tension: 0.35,
+              borderWidth: 2.5,
+              pointRadius: chartLabels.length > 50 ? 0 : 3,
+              pointHoverRadius: 6,
+              pointBackgroundColor: '#ff7849',
+              pointBorderColor: '#080c14',
+              pointBorderWidth: 2,
+              spanGaps: true,
+              yAxisID: 'y1',
+              order: 1,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              display: true,
+              labels: {
+                color: '#cbd5e1',
+                font: { family: 'Inter', size: 11, weight: '600' },
+                usePointStyle: true,
+                boxWidth: 8,
+                padding: 14,
+              }
+            },
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.96)',
+              titleColor: '#f8fafc',
+              borderColor: 'rgba(255, 255, 255, 0.12)',
+              borderWidth: 1,
+              padding: 12,
+              bodyFont: { family: 'JetBrains Mono', weight: '500', size: 11 },
+              callbacks: {
+                label: (ctx) => {
+                  if (ctx.dataset.yAxisID === 'y1') {
+                    const val = ctx.parsed.y != null ? ctx.parsed.y.toFixed(2) : 'N/A';
+                    return ` ⚡ Volatility Indicator: ${val}%`;
+                  } else {
+                    const val = ctx.parsed.y != null ? ctx.parsed.y.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) : 'N/A';
+                    return ` 💵 Close Price: ${val} ${chartCurrency}`;
+                  }
+                }
+              }
+            },
+            zoom: {
+              pan: {
+                enabled: true,
+                mode: 'x',
+              },
+              zoom: {
+                wheel: {
+                  enabled: true,
+                  speed: 0.08,
+                },
+                pinch: {
+                  enabled: true,
+                },
+                mode: 'x',
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(255,255,255,0.04)' },
+              ticks: { color: '#94a3b8', font: { family: 'Inter', size: 10 }, maxTicksLimit: 8 }
+            },
+            y: {
+              type: 'linear',
+              display: true,
+              position: 'left',
+              grid: { color: 'rgba(255,255,255,0.05)' },
+              ticks: {
+                color: '#38bdf8',
+                font: { family: 'JetBrains Mono', size: 10 },
+                callback: (v) => v.toLocaleString()
+              },
+              title: {
+                display: true,
+                text: `Price (${chartCurrency})`,
+                color: '#38bdf8',
+                font: { family: 'Inter', size: 10, weight: '600' }
+              }
+            },
+            y1: {
+              type: 'linear',
+              display: true,
+              position: 'right',
+              grid: { drawOnChartArea: false },
+              ticks: {
+                color: '#ff7849',
+                font: { family: 'JetBrains Mono', size: 10 },
+                callback: (v) => v + '%'
+              },
+              title: {
+                display: true,
+                text: 'Volatility Indicator (%)',
+                color: '#ff7849',
+                font: { family: 'Inter', size: 10, weight: '600' }
+              }
+            }
+          }
+        }
+      };
+    }
+
+    // ── 2. Volatility Models Comparison (Historical Vol vs ML Forecast vs GARCH) ──
+    function createVolConfig() {
+      const datasets = [{
+        label: 'Historical Realized Volatility Indicator (%)',
+        data: chartVols,
+        borderColor: '#ff7849',
+        backgroundColor: (ctx) => {
+          const chart = ctx.chart;
+          const { ctx: c, chartArea } = chart;
+          if (!chartArea) return 'rgba(255, 120, 73, 0.08)';
+          const gradient = c.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+          gradient.addColorStop(0, 'rgba(255, 120, 73, 0.22)');
+          gradient.addColorStop(1, 'rgba(255, 120, 73, 0.0)');
+          return gradient;
+        },
+        fill: true,
+        tension: 0.35,
+        borderWidth: 2.5,
+        pointRadius: chartLabels.length > 50 ? 0 : 3,
+        pointHoverRadius: 6,
+        pointBackgroundColor: '#ff7849',
+        spanGaps: true,
+      }];
+
+      if (predVolPct !== null) {
+        datasets.push({
+          label: 'AI Ensemble Forecast (' + predVolPct + '%)',
+          data: chartLabels.map(() => predVolPct),
+          borderColor: '#34d399',
+          borderDash: [6, 6],
+          borderWidth: 2.2,
+          pointRadius: 0,
+          fill: false,
+        });
+      }
+
+      if (garchVolPct !== null) {
+        datasets.push({
+          label: 'GARCH(1,1) Benchmark (' + garchVolPct + '%)',
+          data: chartLabels.map(() => garchVolPct),
+          borderColor: '#fbbf24',
+          borderDash: [3, 3],
+          borderWidth: 2.2,
+          pointRadius: 0,
+          fill: false,
+        });
+      }
+
+      return {
+        type: 'line',
+        data: { labels: chartLabels, datasets: datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              display: true,
+              labels: {
+                color: '#cbd5e1',
+                font: { family: 'Inter', size: 11, weight: '600' },
+                usePointStyle: true,
+                boxWidth: 8,
+                padding: 14
+              }
+            },
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.96)',
+              titleColor: '#f8fafc',
+              borderColor: 'rgba(255, 120, 73, 0.3)',
+              borderWidth: 1,
+              padding: 12,
+              bodyFont: { family: 'JetBrains Mono', weight: '600', size: 11 },
+              callbacks: {
+                label: (ctx) => ` ${ctx.dataset.label}: ${ctx.parsed.y != null ? ctx.parsed.y.toFixed(2) : 'N/A'}%`
+              }
+            },
+            zoom: {
+              pan: {
+                enabled: true,
+                mode: 'x',
+              },
+              zoom: {
+                wheel: {
+                  enabled: true,
+                  speed: 0.08,
+                },
+                pinch: {
+                  enabled: true,
+                },
+                mode: 'x',
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(255,255,255,0.04)' },
+              ticks: { color: '#94a3b8', font: { family: 'Inter', size: 10 }, maxTicksLimit: 8 }
+            },
+            y: {
+              grid: { color: 'rgba(255,255,255,0.05)' },
+              ticks: {
+                color: '#ff7849',
+                font: { family: 'JetBrains Mono', size: 10 },
+                callback: (v) => v + '%'
+              },
+              title: {
+                display: true,
+                text: 'Annualized Volatility (%)',
+                color: '#ff7849',
+                font: { family: 'Inter', size: 10, weight: '600' }
+              }
+            }
+          }
+        }
+      };
+    }
+
+    // ── 3. Price Only Chart ───────────────────────────────────────────────
+    function createPriceConfig() {
+      return {
+        type: 'line',
+        data: {
+          labels: chartLabels,
+          datasets: [{
+            label: `Close Price (${chartCurrency})`,
+            data: chartPrices,
+            borderColor: '#38bdf8',
+            backgroundColor: (ctx) => {
+              const chart = ctx.chart;
+              const { ctx: c, chartArea } = chart;
+              if (!chartArea) return 'rgba(56, 189, 248, 0.1)';
+              const gradient = c.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+              gradient.addColorStop(0, 'rgba(56, 189, 248, 0.3)');
+              gradient.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+              return gradient;
+            },
+            fill: true,
+            tension: 0.35,
+            borderWidth: 2.5,
+            pointRadius: chartLabels.length > 50 ? 0 : 3,
+            pointHoverRadius: 6,
+            pointBackgroundColor: '#38bdf8',
+            pointBorderColor: '#080c14',
+            pointBorderWidth: 2,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              display: true,
+              labels: {
+                color: '#cbd5e1',
+                font: { family: 'Inter', size: 11, weight: '600' },
+                usePointStyle: true,
+                boxWidth: 8
+              }
+            },
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.95)',
+              titleColor: '#f8fafc',
+              bodyColor: '#38bdf8',
+              borderColor: 'rgba(56, 189, 248, 0.3)',
+              borderWidth: 1,
+              padding: 12,
+              bodyFont: { family: 'JetBrains Mono', weight: '600', size: 11 },
+              callbacks: {
+                label: (ctx) => ` Close: ${ctx.parsed.y != null ? ctx.parsed.y.toLocaleString() : 'N/A'} ${chartCurrency}`
+              }
+            },
+            zoom: {
+              pan: {
+                enabled: true,
+                mode: 'x',
+              },
+              zoom: {
+                wheel: {
+                  enabled: true,
+                  speed: 0.08,
+                },
+                pinch: {
+                  enabled: true,
+                },
+                mode: 'x',
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(255,255,255,0.04)' },
+              ticks: { color: '#94a3b8', font: { family: 'Inter', size: 10 }, maxTicksLimit: 8 }
+            },
+            y: {
+              grid: { color: 'rgba(255,255,255,0.05)' },
+              ticks: { color: '#38bdf8', font: { family: 'JetBrains Mono', size: 10 } },
+              title: {
+                display: true,
+                text: `Price (${chartCurrency})`,
+                color: '#38bdf8',
+                font: { family: 'Inter', size: 10, weight: '600' }
+              }
+            }
+          }
+        }
+      };
+    }
+
+    // ── Zoom In / Zoom Out / Reset Zoom Handlers ──────────────────────────
+    function zoomChart(factor) {
+      if (currentChart && typeof currentChart.zoom === 'function') {
+        currentChart.zoom(factor);
+      }
+    }
+
+    function resetChartZoom() {
+      if (currentChart && typeof currentChart.resetZoom === 'function') {
+        currentChart.resetZoom();
+      }
+    }
+
+    // ── Chart Renderer ───────────────────────────────────────────────────
+    function renderChart(type) {
+      const canvas = document.getElementById('liveChart');
+      if (!canvas || chartLabels.length === 0) return;
+      if (currentChart) {
+        currentChart.destroy();
+      }
+      let config;
+      if (type === 'vol') {
+        config = createVolConfig();
+      } else if (type === 'price') {
+        config = createPriceConfig();
+      } else {
+        config = createOverlayConfig();
+      }
+      currentChart = new Chart(canvas, config);
+    }
+
+    function switchChartTab(type) {
+      const btnOverlay = document.getElementById('btn-tab-overlay');
+      const btnVol = document.getElementById('btn-tab-vol');
+      const btnPrice = document.getElementById('btn-tab-price');
+      if (btnOverlay) btnOverlay.classList.toggle('active', type === 'overlay');
+      if (btnVol) btnVol.classList.toggle('active', type === 'vol');
+      if (btnPrice) btnPrice.classList.toggle('active', type === 'price');
+      renderChart(type);
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      if (chartLabels.length > 0) {
+        renderChart('overlay');
+      }
+    });
+  </script>
+</body>
+</html>

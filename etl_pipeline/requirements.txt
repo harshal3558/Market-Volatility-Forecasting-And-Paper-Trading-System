@@ -1,0 +1,8 @@
+apache-airflow-providers-postgres
+apache-airflow-providers-http
+pandas
+numpy
+yfinance
+pytrends
+psycopg2-binary
+scipy

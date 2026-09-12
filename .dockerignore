@@ -1,0 +1,88 @@
+# ==============================================================================
+# Docker Ignore Configuration for Ultra-Slim Production Image
+# Excludes heavy environments, raw datasets, documentation, tests, and temporary files
+# ==============================================================================
+
+# Virtual Environments (Massive size reduction)
+venv/
+lenv/
+env/
+ENV/
+.venv/
+
+# Separate Airflow ETL Pipeline Stack (Self-contained in etl_pipeline/)
+etl_pipeline/
+
+# Data Science Notebooks & Heavy Raw Datasets
+notebook/
+notebooks/
+*.csv
+artifacts/*.csv
+!artifacts/model.pkl
+!artifacts/preprocessor.pkl
+
+# Testing Suites & Coverage Reports
+tests/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Formal Documentation, Reports & PDF Assets
+docs/
+*.md
+*.pdf
+*.txt
+!requirements.txt
+Volatility prediction.pdf
+pdf_content.txt
+
+# Version Control, DVC & CI/CD Metadata
+.git/
+.gitignore
+.dvc/
+.dvcignore
+.dockerignore
+.github/
+
+# Python Build, Egg & Distribution Artifacts
+*.egg-info/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg
+
+# Python Bytecode & Compilation Caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.pyd
+
+# Runtime Logs & MLflow Artifacts
+logs/
+*.log
+mlruns/
+.trash/
+
+# Environment Variables & Secrets
+.env
+.env.*
+
+# IDE, Editor & OS Generated Junk
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+template.py

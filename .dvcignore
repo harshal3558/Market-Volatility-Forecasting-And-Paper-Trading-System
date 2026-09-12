@@ -1,0 +1,16 @@
+# Add patterns of files dvc should ignore, which could be
+# matched by files/dirs in .dvcignore
+#
+# Examples:
+#   * Everything: *
+#   * Only reset file: !*.reset
+#
+venv
+.env
+__pycache__
+*.pyc
+docs/LINKEDIN_POST.md
+docs/linkedin-post.md
+LINKEDIN_POST.md
+linkedin-post.md
+logs/*

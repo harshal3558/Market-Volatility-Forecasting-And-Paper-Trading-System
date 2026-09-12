@@ -1,0 +1,18 @@
+pandas
+numpy
+scikit-learn
+flask
+dill
+yfinance
+pytrends
+xgboost
+catboost
+lightgbm
+arch
+matplotlib
+seaborn
+pytest
+python-dotenv
+mlflow
+dagshub
+-e .

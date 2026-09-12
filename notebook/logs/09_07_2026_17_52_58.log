@@ -1,0 +1,30 @@
+[ 2026-09-07 17:52:58,618 ] 89 root - INFO - Initiating data ingestion method
+[ 2026-09-07 17:52:58,622 ] 43 root - INFO - [LOCAL CSV] No local CSV files found.
+[ 2026-09-07 17:52:58,622 ] 52 root - INFO - [ETL OUTPUT] ETL output file not found.
+[ 2026-09-07 17:52:58,622 ] 57 root - INFO - [POSTGRESQL] Attempting PostgreSQL connection…
+[ 2026-09-07 17:52:58,622 ] 54 root - INFO - Reading PostgreSQL database started
+[ 2026-09-07 17:53:02,773 ] 70 root - WARNING - Could not connect to PostgreSQL database: connection to server at "localhost" (::1), port 5432 failed: Connection refused (0x0000274D/10061)
+	Is the server running on that host and accepting TCP/IP connections?
+connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused (0x0000274D/10061)
+	Is the server running on that host and accepting TCP/IP connections?
+
+[ 2026-09-07 17:53:02,773 ] 62 root - INFO - [POSTGRESQL] PostgreSQL returned no data or is unavailable.
+[ 2026-09-07 17:53:02,773 ] 67 root - INFO - [MYSQL] Attempting MySQL connection…
+[ 2026-09-07 17:53:02,773 ] 33 root - INFO - Reading MySQL database started
+[ 2026-09-07 17:53:02,775 ] 46 root - WARNING - Could not connect to MySQL database: No module named 'pymysql'
+[ 2026-09-07 17:53:02,775 ] 72 root - INFO - [MYSQL] MySQL returned no data or is unavailable.
+[ 2026-09-07 17:59:26,735 ] 89 root - INFO - Initiating data ingestion method
+[ 2026-09-07 17:59:26,743 ] 43 root - INFO - [LOCAL CSV] No local CSV files found.
+[ 2026-09-07 17:59:26,743 ] 52 root - INFO - [ETL OUTPUT] ETL output file not found.
+[ 2026-09-07 17:59:26,743 ] 57 root - INFO - [POSTGRESQL] Attempting PostgreSQL connection…
+[ 2026-09-07 17:59:26,746 ] 54 root - INFO - Reading PostgreSQL database started
+[ 2026-09-07 17:59:30,858 ] 70 root - WARNING - Could not connect to PostgreSQL database: connection to server at "localhost" (::1), port 5432 failed: Connection refused (0x0000274D/10061)
+	Is the server running on that host and accepting TCP/IP connections?
+connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused (0x0000274D/10061)
+	Is the server running on that host and accepting TCP/IP connections?
+
+[ 2026-09-07 17:59:30,858 ] 62 root - INFO - [POSTGRESQL] PostgreSQL returned no data or is unavailable.
+[ 2026-09-07 17:59:30,858 ] 67 root - INFO - [MYSQL] Attempting MySQL connection…
+[ 2026-09-07 17:59:30,860 ] 33 root - INFO - Reading MySQL database started
+[ 2026-09-07 17:59:30,866 ] 46 root - WARNING - Could not connect to MySQL database: No module named 'pymysql'
+[ 2026-09-07 17:59:30,866 ] 72 root - INFO - [MYSQL] MySQL returned no data or is unavailable.

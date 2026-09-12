@@ -1,0 +1,18 @@
+# Airflow configuration settings
+airflow:
+  connections:
+    - conn_id: postgres_default
+      conn_type: postgres
+      conn_host: postgres
+      conn_schema: airflow
+      conn_login: airflow
+      conn_password: airflow
+      conn_port: 5432
+    - conn_id: yfinance_api
+      conn_type: http
+      conn_host: https://query1.finance.yahoo.com
+  variables:
+    - key: ticker_symbol
+      value: "^GSPC"
+    - key: rolling_window_volatility
+      value: "21"

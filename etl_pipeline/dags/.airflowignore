@@ -1,0 +1,3 @@
+# Airflow ignore
+__pycache__
+*.pyc
