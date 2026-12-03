@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from urllib.parse import urlparse
 
 import numpy as np
-from sklearn.linear_model import LinearRegression, Ridge
+from sklearn.linear_model import LinearRegression, Ridge, ElasticNet, HuberRegressor
 from sklearn.ensemble import RandomForestRegressor, GradientBoostingRegressor
 from sklearn.tree import DecisionTreeRegressor
 from sklearn.metrics import r2_score, mean_squared_error, mean_absolute_error
@@ -49,15 +49,25 @@ class ModelTrainer:
             models = {
                 'Linear Regression': LinearRegression(),
                 'Ridge': Ridge(),
+                'ElasticNet': ElasticNet(random_state=42, max_iter=5000),
+                'Huber': HuberRegressor(max_iter=1000),
                 'Decision Tree': DecisionTreeRegressor(random_state=42),
                 'Random Forest': RandomForestRegressor(random_state=42),
-                'Gradient Boosting': GradientBoostingRegressor(random_state=42)
+                'Gradient Boosting': GradientBoostingRegressor(random_state=42),
             }
 
             params = {
                 'Linear Regression': {},
                 'Ridge': {
-                    'alpha': [0.1, 1.0, 10.0]
+                    'alpha': [0.1, 1.0, 10.0, 50.0]
+                },
+                'ElasticNet': {
+                    'alpha': [0.0005, 0.001, 0.01, 0.1],
+                    'l1_ratio': [0.2, 0.5, 0.8],
+                },
+                'Huber': {
+                    'alpha': [0.0001, 0.001, 0.01, 0.1],
+                    'epsilon': [1.25, 1.35, 1.5],
                 },
                 'Decision Tree': {
                     'max_depth': [3, 5, 8, None],
@@ -71,8 +81,51 @@ class ModelTrainer:
                     'n_estimators': [50, 100],
                     'learning_rate': [0.01, 0.05, 0.1],
                     'max_depth': [3, 5]
-                }
+                },
             }
+
+            try:
+                from xgboost import XGBRegressor
+                models['XGBoost'] = XGBRegressor(random_state=42, verbosity=0)
+                params['XGBoost'] = {
+                    'n_estimators': [50, 100],
+                    'learning_rate': [0.03, 0.1],
+                    'max_depth': [3, 5],
+                }
+            except ImportError:
+                pass
+
+            try:
+                from lightgbm import LGBMRegressor
+                models['LightGBM'] = LGBMRegressor(random_state=42, verbose=-1)
+                params['LightGBM'] = {
+                    'n_estimators': [50, 100],
+                    'learning_rate': [0.03, 0.1],
+                    'max_depth': [3, 5],
+                }
+                models['LightGBM Huber'] = LGBMRegressor(
+                    objective='huber', random_state=42, verbose=-1
+                )
+                params['LightGBM Huber'] = {
+                    'n_estimators': [50, 100],
+                    'learning_rate': [0.03, 0.1],
+                    'max_depth': [3, 5],
+                }
+            except ImportError:
+                pass
+
+            try:
+                from catboost import CatBoostRegressor
+                models['CatBoost'] = CatBoostRegressor(
+                    random_state=42, verbose=0, allow_writing_files=False
+                )
+                params['CatBoost'] = {
+                    'iterations': [100, 200],
+                    'learning_rate': [0.03, 0.1],
+                    'depth': [4, 6],
+                }
+            except ImportError:
+                pass
 
             logging.info("Evaluating regression models with GridSearchCV")
             model_report: dict = evaluate_models(

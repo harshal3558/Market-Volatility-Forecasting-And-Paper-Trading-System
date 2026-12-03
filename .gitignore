@@ -9,6 +9,7 @@ htmlcov/
 
 # Environments
 venv/
+volenv/
 lenv/
 env/
 ENV/
@@ -33,9 +34,21 @@ wheels/
 .installed.cfg
 *.egg
 
-# Environment variables & secrets
+# Environment variables & secrets (NEVER commit these)
 .env
 .env.local
+.env.production
+.env.staging
+
+# TLS / SSL certificates (private keys must never be in Git)
+nginx/certs/
+*.pem
+*.key
+*.crt
+
+# Audit log data (keep folder structure via .gitkeep, not the data)
+audit_logs/*.jsonl
+audit_logs/*.json
 
 # IDEs and Editors
 .vscode/
@@ -52,9 +65,11 @@ desktop.ini
 logs/*.log
 !logs/.gitkeep
 
-# MLflow temporary outputs
+# MLflow & training temporary outputs
 mlruns/
 .trash/
+catboost_info/
+artifacts/*_old.pkl
 
 # Private / Personal submission templates
 docs/LINKEDIN_POST.md

@@ -137,8 +137,51 @@ class LiveFetcher:
 
     # ── Private helpers ───────────────────────────────────────────────────────
 
+    def _download_from_alpaca(self) -> pd.DataFrame | None:
+        """Fetch 5-minute OHLCV bars from official Alpaca Market Data v2 API if configured."""
+        api_key = os.getenv("ALPACA_API_KEY", "").strip()
+        secret_key = os.getenv("ALPACA_SECRET_KEY", "").strip()
+        if not api_key or not secret_key or "." in self.ticker or "-" in self.ticker or self.ticker.startswith("^"):
+            return None
+        try:
+            import json
+            import urllib.request
+            from datetime import timezone
+
+            start_iso = (datetime.now(timezone.utc) - timedelta(days=self.lookback_days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            url = (
+                f"https://data.alpaca.markets/v2/stocks/{self.ticker}/bars"
+                f"?timeframe=5Min&start={start_iso}&limit=500&feed=iex"
+            )
+            req = urllib.request.Request(
+                url,
+                headers={
+                    "APCA-API-KEY-ID": api_key,
+                    "APCA-API-SECRET-KEY": secret_key,
+                },
+            )
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                payload = json.loads(resp.read().decode("utf-8"))
+            bars = payload.get("bars") or []
+            if len(bars) < 10:
+                return None
+            df = pd.DataFrame(bars).rename(columns={
+                "t": "Date", "o": "Open", "h": "High", "l": "Low", "c": "Close", "v": "Volume"
+            })
+            df["Date"] = pd.to_datetime(df["Date"])
+            df = df.set_index("Date")[["Open", "High", "Low", "Close", "Volume"]].dropna()
+            logging.info("[LiveFetcher] Loaded %d 5m bars from Alpaca Market Data API for %s", len(df), self.ticker)
+            return df
+        except Exception as exc:
+            logging.warning("[LiveFetcher] Alpaca data fallback to yfinance for %s: %s", self.ticker, exc)
+            return None
+
     def _download_history(self) -> pd.DataFrame:
-        """Download OHLCV data from Yahoo Finance."""
+        """Download OHLCV data from Alpaca Market Data API (if configured), else Yahoo Finance."""
+        alpaca_df = self._download_from_alpaca()
+        if alpaca_df is not None and not alpaca_df.empty:
+            return alpaca_df
+
         end = datetime.today()
         # For 5m intraday data, yfinance allows max 60 days. We use 7 days to get enough points.
         start = end - timedelta(days=7)

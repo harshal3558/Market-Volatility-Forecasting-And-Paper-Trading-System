@@ -1,0 +1,137 @@
+# ══════════════════════════════════════════════════════════════════════════════
+# docker-compose.prod.yml — Full Production Stack
+#
+# Services:
+#   nginx      — Reverse proxy with SSL termination & rate limiting
+#   live_app   — Live Predictor (Port 5001) via Gunicorn
+#   static_app — Static Studio (Port 5000) via Gunicorn
+#   mongo      — MongoDB audit log persistence
+#   redis      — Cache & rate-limiter storage
+#
+# Usage:
+#   1. cp .env.example .env && nano .env   (fill in secrets)
+#   2. docker compose -f docker-compose.prod.yml up -d
+#   3. Visit http://localhost (Nginx → 5001) or http://localhost:5000
+# ══════════════════════════════════════════════════════════════════════════════
+
+version: "3.9"
+
+services:
+
+  # ── Nginx Reverse Proxy ─────────────────────────────────────────────────────
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: volatility_nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro       # Mount TLS certs here for HTTPS
+    depends_on:
+      - live_app
+      - static_app
+    networks:
+      - app_network
+
+  # ── Live Predictor App (Port 5001) ─────────────────────────────────────────
+  live_app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    container_name: volatility_live_app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - FLASK_DEBUG=false
+      - FLASK_ENV=production
+      - GUNICORN_BIND=0.0.0.0:5001
+      - REDIS_URL=redis://redis:6379/0
+      - MONGODB_URI=mongodb://mongo:27017
+    volumes:
+      - audit_logs:/app/audit_logs
+      - app_logs:/app/logs
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5001/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - app_network
+
+  # ── Static Scenario Studio (Port 5000) ─────────────────────────────────────
+  static_app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    container_name: volatility_static_app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - FLASK_DEBUG=false
+      - FLASK_ENV=production
+      - GUNICORN_BIND=0.0.0.0:5000
+    command: ["gunicorn", "--config", "gunicorn.conf.py", "--bind", "0.0.0.0:5000", "application:application"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - app_network
+
+  # ── MongoDB ─────────────────────────────────────────────────────────────────
+  mongo:
+    image: mongo:7.0
+    container_name: volatility_mongo
+    restart: unless-stopped
+    environment:
+      - MONGO_INITDB_DATABASE=volatility_prediction_db
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - app_network
+
+  # ── Redis Cache ─────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7.2-alpine
+    container_name: volatility_redis
+    restart: unless-stopped
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - app_network
+
+# ── Named volumes ─────────────────────────────────────────────────────────────
+volumes:
+  mongo_data:
+  redis_data:
+  audit_logs:
+  app_logs:
+
+# ── Networks ──────────────────────────────────────────────────────────────────
+networks:
+  app_network:
+    driver: bridge

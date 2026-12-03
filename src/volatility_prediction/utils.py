@@ -5,7 +5,7 @@ import dill
 import numpy as np
 import pandas as pd
 from sklearn.metrics import r2_score, mean_squared_error, mean_absolute_error
-from sklearn.model_selection import GridSearchCV
+from sklearn.model_selection import GridSearchCV, TimeSeriesSplit
 from src.volatility_prediction.exception import CustomException
 from src.volatility_prediction.logger import logging
 from dotenv import load_dotenv
@@ -112,7 +112,8 @@ def evaluate_models(X_train, y_train, X_test, y_test, models, param):
             logging.info(f"Training model: {model_name}")
             
             if para:
-                gs = GridSearchCV(model, para, cv=3, scoring='r2', n_jobs=-1)
+                tscv = TimeSeriesSplit(n_splits=3)
+                gs = GridSearchCV(model, para, cv=tscv, scoring='r2', n_jobs=-1)
                 gs.fit(X_train, y_train)
                 model.set_params(**gs.best_params_)
             

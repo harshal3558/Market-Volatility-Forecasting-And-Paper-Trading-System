@@ -17,7 +17,8 @@ from src.volatility_prediction.utils import save_object
 class FeatureEngineering(BaseEstimator, TransformerMixin):
     def __init__(self):
         self.columns_to_cap = [
-            'Returns', 'Volatility', 'High_Low_Ratio', 'Sentiment_Index'
+            'Returns', 'Volatility', 'High_Low_Ratio', 'Sentiment_Index',
+            'Parkinson_Vol', 'Abs_Returns'
         ]
         self.cap_values = {}
 
@@ -47,21 +48,37 @@ class FeatureEngineering(BaseEstimator, TransformerMixin):
         for col in df.columns:
             df[col] = pd.to_numeric(df[col], errors='coerce')
 
-        # Price range ratios
+        # Price range ratios & intraday Parkinson volatility
         if 'High' in df.columns and 'Low' in df.columns:
             df['High_Low_Ratio'] = df['High'] / (df['Low'] + 1e-5)
+            safe_high = np.maximum(df['High'], 1e-5)
+            safe_low = np.maximum(df['Low'], 1e-5)
+            df['Parkinson_Vol'] = np.sqrt(
+                (1.0 / (4.0 * np.log(2.0))) * (np.log(safe_high / safe_low) ** 2)
+            ) * np.sqrt(252)
 
         if 'Close' in df.columns and 'Open' in df.columns:
             df['Close_Open_Ratio'] = df['Close'] / (df['Open'] + 1e-5)
 
-        # Lags for returns and volatility
+        if 'Volume' in df.columns:
+            df['Log_Volume'] = np.log1p(np.maximum(df['Volume'], 0))
+
+        # Lags & asymmetric leverage-effect shocks for returns
         if 'Returns' in df.columns:
+            df['Abs_Returns'] = np.abs(df['Returns'])
+            df['Downside_Return'] = np.minimum(df['Returns'], 0.0)
+            df['Downside_Shock_Sq'] = df['Downside_Return'] ** 2
             df['Returns_Lag1'] = df['Returns'].shift(1).fillna(0)
             df['Returns_Lag2'] = df['Returns'].shift(2).fillna(0)
 
+        # HAR-RV multi-horizon volatility components (1d, 5d, 22d) & momentum
         if 'Volatility' in df.columns:
             df['Volatility_Lag1'] = df['Volatility'].shift(1).bfill().fillna(0)
             df['Volatility_Lag2'] = df['Volatility'].shift(2).bfill().fillna(0)
+            df['Volatility_Momentum'] = df['Volatility'] - df['Volatility_Lag1']
+            df['Volatility_HAR_5d'] = df['Volatility'].rolling(5, min_periods=1).mean()
+            df['Volatility_HAR_22d'] = df['Volatility'].rolling(22, min_periods=1).mean()
+            df['Vol_Spread_5d_22d'] = df['Volatility_HAR_5d'] - df['Volatility_HAR_22d']
 
         # Sentiment Trends Composite
         sentiment_cols = ['Stock_Market', 'Inflation', 'Recession', 'Interest_Rates']
